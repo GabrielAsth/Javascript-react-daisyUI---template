@@ -1,8 +1,7 @@
-import { useState } from "react";
-import ModalAlterarSenha from "../../components/ModalAlterarSenha/ModalAlterarSenha";
+import { useState, useRef, useEffect } from "react";
 
 const api = {
-  // Troque depois pelas chamadas reais do backend
+  // Chamadas reais do backend
   async fetchProfile() {
     // mock inicial
     return {
@@ -11,15 +10,16 @@ const api = {
       telefone: "(11) 99999-0000",
       empresa: "Empresa Exemplo LTDA",
       documento: "12.345.678/0001-99",
-      };
+    };
   },
   async updateProfile(data) {
     console.log("UPDATE PROFILE (mock):", data);
     return { ok: true };
   },
   async changePassword({ atual, nova }) {
-    ModalAlterarSenha
     console.log("CHANGE PASSWORD (mock):", { atual, nova });
+    // Delay 1 segundo
+    await new Promise(resolve => setTimeout(resolve, 1000));
     return { ok: true };
   },
   async logout() {
@@ -41,13 +41,32 @@ export default function PerfilPage() {
     documento: "",
   });
 
-  // carrega mock ao montar (substitua por useEffect + chamada real)
-  if (!loaded) {
+  // Estados para o Modal de Alterar Senha
+  const [senhaAtual, setSenhaAtual] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [pwdSaving, setPwdSaving] = useState(false); // Estado de loading do modal
+
+  // Controlo do Modal de Senha  
+  const modalSenhaRef = useRef(null);
+  useEffect(() => {
+    if (showPwd) {
+      modalSenhaRef.current?.showModal();
+    } else {
+      modalSenhaRef.current?.close();
+    }
+  }, [showPwd]);
+
+
+  // Carregamento de Dados 
+  // Usamos useEffect para carregar os dados apenas uma vez,
+  // quando o componente é montado.
+  useEffect(() => {
     api.fetchProfile().then((p) => {
       setForm(p);
       setLoaded(true);
     });
-  }
+  }, []); // O array vazio [] garante que isto só executa 1 vez.
+
 
   function onChange(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -62,119 +81,234 @@ export default function PerfilPage() {
         empresa: form.empresa,
         documento: form.documento,
       });
+      // Adicionar feedback de sucesso (ex: toast)
     } finally {
       setSaving(false);
     }
   }
 
-  return (
-    <div className="p-4 ">
-      <ModalAlterarSenha
-        open={showPwd}
-        onClose={() => setShowPwd(false)}
-        onSubmit={api.changePassword}
-      />
+  // Função para submeter a nova senha
+  async function handleSenhaSubmit(e) {
+    e.preventDefault(); // Impede o recarregamento da página (boa prática)
+    if (!senhaAtual || !novaSenha) return;
 
-      {/* Saudação */}
-      <div className="bg-slate-700 rounded-xl p-4 mb-6 border border-slate-600">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    setPwdSaving(true);
+    try {
+      await api.changePassword({ atual: senhaAtual, nova: novaSenha });
+      setShowPwd(false); 
+      setSenhaAtual(""); 
+      setNovaSenha("");
+      // Adicionar feedback de sucesso (ex: toast "Senha alterada!")
+    } catch (error) {
+      // Adicionar feedback de erro (ex: toast "Senha atual incorreta")
+      console.error(error);
+    } finally {
+      setPwdSaving(false);
+    }
+  }
+  
+  // Se os dados não foram carregados, mostra um loading
+  if (!loaded) {
+    return (
+      <div className="p-4 flex justify-center items-center h-screen">
+        <span className="loading loading-lg loading-spinner text-blue-500"></span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4">
+      {/* Modal de Alterar Senha */}
+      <dialog ref={modalSenhaRef} className="modal" onClose={() => setShowPwd(false)}>
+        <div className="modal-box bg-slate-800">
+          <h3 className="font-bold text-lg">Alterar Senha</h3>
+          
+          <form onSubmit={handleSenhaSubmit} className="space-y-4 py-4">
+            {/* Campo Senha Atual */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Senha Atual</span>
+              </label>
+              <input
+                type="password"
+                placeholder="Sua senha atual"
+                value={senhaAtual}
+                onChange={(e) => setSenhaAtual(e.target.value)}
+                className="input input-bordered w-full bg-slate-900"
+                required
+              />
+            </div>
+            
+            {/* Campo Nova Senha */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Nova Senha</span>
+              </label>
+              <input
+                type="password"
+                placeholder="Sua nova senha"
+                value={novaSenha}
+                onChange={(e) => setNovaSenha(e.target.value)}
+                className="input input-bordered w-full bg-slate-900"
+                required
+              />
+            </div>
+            
+            {/* Ações do Modal */}
+            <div className="modal-action mt-6">
+              <button
+                type="button" // Evita submeter o form
+                className="btn btn-ghost"
+                onClick={() => setShowPwd(false)}
+                disabled={pwdSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={pwdSaving}
+              >
+                {pwdSaving ? (
+                  <span className="loading loading-spinner loading-xs"></span>
+                ) : null}
+                {pwdSaving ? "Salvando..." : "Salvar Senha"}
+              </button>
+            </div>
+          </form>
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button onClick={() => setShowPwd(false)}>close</button>
+        </form>
+      </dialog>
+      {/* Fim do Modal */}
+
+
+      {/* Saudação (.card) */}
+      <div className="card bg-slate-700 rounded-xl p-4 mb-6 border border-slate-600 shadow-lg">
+        <div className="card-body p-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="text-lg">Olá, <b>{form.nome || "—"}</b></div>
             <div className="text-sm opacity-80">{form.email || "—"}</div>
           </div>
           <div className="text-right">
-          </div>
-        </div>
-      </div>
-
-      {/* Formulário principal */}
-      <div className="bg-slate-700 rounded-xl p-4 border border-slate-600">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm mb-1">Nome</label>
-            <input
-              className="w-full bg-slate-800 border border-slate-600 rounded-md px-3 py-2"
-              value={form.nome}
-              onChange={(e) => onChange("nome", e.target.value)}
-              placeholder="Seu nome"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">E-mail</label>
-            <input
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2 opacity-70"
-              value={form.email}
-              readOnly
-              title="E-mail não editável"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">Telefone</label>
-            <input
-              className="w-full bg-slate-800 border border-slate-600 rounded-md px-3 py-2"
-              value={form.telefone}
-              onChange={(e) => onChange("telefone", e.target.value)}
-              placeholder="(00) 00000-0000"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">Empresa</label>
-            <input
-              className="w-full bg-slate-800 border border-slate-600 rounded-md px-3 py-2"
-              value={form.empresa}
-              onChange={(e) => onChange("empresa", e.target.value)}
-              placeholder="Nome da empresa"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm mb-1">Documento (CPF/CNPJ)</label>
-            <input
-              className="w-full bg-slate-800 border border-slate-600 rounded-md px-3 py-2"
-              value={form.documento}
-              onChange={(e) => onChange("documento", e.target.value)}
-              placeholder="CPF ou CNPJ"
-            />
-          </div>
-
-          <div className="flex items-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPwd(true)} and ModalAlterarSenha
-              className="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-md px-3 py-2"
-            >
-              Alterar senha
-            </button>
+            {/* O botão de Sair */}
             <button
               type="button"
               onClick={api.logout}
-              className="w-40 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-md px-3 py-2"
+              // .btn-error para dar destaque à ação de "Sair"
+              className="btn btn-error btn-outline btn-sm"
               title="Sair"
             >
               Sair
             </button>
           </div>
         </div>
-
-        <div className="mt-6 flex justify-end">
-          <button
-            onClick={onSalvar}
-            disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg"
-          >
-            {saving ? "Salvando..." : "Salvar alterações"}
-          </button>
-        </div>
       </div>
 
+      {/* Formulário principal (.card) */}
+      <div className="card bg-slate-700 rounded-xl p-4 border border-slate-600 shadow-lg">
+        <div className="card-body p-2">
+          {/* Usamos .form-control para agrupar label + input */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Campo Nome */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Nome</span>
+              </label>
+              <input
+                type="text"
+                className="input input-bordered w-full bg-slate-800 border-slate-600"
+                value={form.nome}
+                onChange={(e) => onChange("nome", e.target.value)}
+                placeholder="Seu nome"
+              />
+            </div>
 
-      {/* Dica: seu CSS antigo cuidava do padding-bottom por conta da navbar fixa */}
-      {/* Mantivemos essa ideia de spacing para nada colar na navbar. */}
-      {/* refs: styles-global.css e styles-perfil.css */}
-      {/* filecite markers devem ficar no texto explicativo, não aqui dentro do JSX */}
+            {/* Campo E-mail (read-only) */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">E-mail</span>
+              </label>
+              <input
+                type="email"
+                className="input input-bordered w-full bg-slate-900 border-slate-700 opacity-70"
+                value={form.email}
+                readOnly
+                title="E-mail não editável"
+              />
+            </div>
+            
+            {/* Campo Telefone */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Telefone</span>
+              </label>
+              <input
+                type="tel"
+                className="input input-bordered w-full bg-slate-800 border-slate-600"
+                value={form.telefone}
+                onChange={(e) => onChange("telefone", e.target.value)}
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+
+            {/* Campo Empresa */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Empresa</span>
+              </label>
+              <input
+                type="text"
+                className="input input-bordered w-full bg-slate-800 border-slate-600"
+                value={form.empresa}
+                onChange={(e) => onChange("empresa", e.target.value)}
+                placeholder="Nome da empresa"
+              />
+            </div>
+            
+            {/* Campo Documento */}
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text text-white">Documento (CPF/CNPJ)</span>
+              </label>
+              <input
+                type="text"
+                className="input input-bordered w-full bg-slate-800 border-slate-600"
+                value={form.documento}
+                onChange={(e) => onChange("documento", e.target.value)}
+                placeholder="CPF ou CNPJ"
+              />
+            </div>
+
+            {/* Botão Alterar Senha */}
+            <div className="form-control justify-end">
+              <button
+                type="button"
+                onClick={() => setShowPwd(true)}
+                // .btn-outline mantém o visual secundário
+                className="btn btn-outline border-slate-600 hover:bg-slate-800"
+              >
+                Alterar senha
+              </button>
+            </div>
+          </div>
+
+          {/* Botão Salvar (Ação principal) */}
+          <div className="card-actions mt-6 flex justify-end">
+            <button
+              onClick={onSalvar}
+              disabled={saving}
+              className="btn btn-primary" 
+            >
+              {saving ? (
+                <span className="loading loading-spinner loading-xs"></span>
+              ) : null}
+              {saving ? "Salvando..." : "Salvar alterações"}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

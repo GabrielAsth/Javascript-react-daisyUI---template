@@ -15,7 +15,7 @@ export default function RequireAuth({ children }) {
     })();
   }, []);
 
-  if (loading) return null; // pode pôr um Splash aqui
+  if (loading) return null; // Splash aqui
   if (!isAuth) return <Navigate to="/login" state={{ from: location }} replace />;
   return children;
 }

@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import Navbar from '../../components/navbar/Navbar';
 
 function InicioPage() {
-  // --- Estados da Página (sem alterações) ---
+  //  Estados da Página 
   const [activeFilter, setActiveFilter] = useState('todos');
   const [cpf, setCpf] = useState('');
   const [cnpj, setCnpj] = useState('');
@@ -10,7 +9,7 @@ function InicioPage() {
   const [open, setOpen] = useState(false);
   const [consulta, setConsulta] = useState(null);
 
-  // --- Lógica de Negócio (sem alterações) ---
+  // Lógica de Negócio
   const cpfDigits = cpf.replace(/\D/g, "");
   const cnpjDigits = cnpj.replace(/\D/g, "");
   const placaSan = placa.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -78,7 +77,7 @@ function InicioPage() {
     // aqui entra sua rotina de PDF (jspdf/pdfmake/servidor)
   }
 
-  // --- Controlo do Modal daisyUI ---
+  // Controlo do Modal daisyUI
   // Referência para o <dialog>
   const modalRef = useRef(null);
 
@@ -148,7 +147,6 @@ function InicioPage() {
                   placeholder="Digite o CPF (somente números)"
                   value={cpf}
                   onChange={(e) => setCpf(e.target.value.replace(/\D/g, ""))}
-                  // As classes de fundo e borda originais são mantidas
                   className="input input-bordered w-full bg-slate-800 border-slate-600"
                   autoComplete="off"
                 />
@@ -228,7 +226,7 @@ function InicioPage() {
               {/* Ações do Modal */}
               <div className="modal-action mt-6">
                 <button
-                  className="btn btn-primary" // Botão primário para a ação principal
+                  className="btn btn-primary" 
                   onClick={() => onExportPDF(consulta)}
                 >
                   Exportar PDF
@@ -254,7 +252,6 @@ function InicioPage() {
         </form>
       </dialog>
 
-      <Navbar />
     </div>
   );
 }

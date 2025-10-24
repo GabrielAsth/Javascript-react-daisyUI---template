@@ -1,4 +1,3 @@
-// Adicionamos useRef e useEffect para controlar o modal
 import { useMemo, useState, useRef, useEffect } from "react";
 // Removemos a importação do ModalConsulta
 // import ModalConsulta from "../../components/ModalConsulta/ModalConsulta";
@@ -31,12 +30,12 @@ const MOCK = [
 ];
 
 export default function HistoricoPage() {
-  // Estados (sem alterações)
+  // Estados
   const [q, setQ] = useState("");
-  const [selected, setSelected] = useState(null); // objeto consulta
+  const [selected, setSelected] = useState(null); 
   const [open, setOpen] = useState(false);
 
-  // Lógica de filtro (sem alterações)
+  // Lógica de filtro 
   const list = useMemo(() => {
     if (!q.trim()) return MOCK;
     const t = q.toLowerCase();
@@ -49,29 +48,26 @@ export default function HistoricoPage() {
     );
   }, [q]);
 
-  // Função de abrir (sem alterações)
+  // Função de abrir 
   function openConsulta(it) {
     setSelected(it);
     setOpen(true);
   }
 
-  // A função 'closeModal' não é mais necessária,
-  // podemos chamar setOpen(false) diretamente.
-
-  // Função de exportar (sem alterações)
+  // Função de exportar 
   function exportPDF(consulta) {
     console.log("Exportar PDF:", consulta);
     // aqui depois entra a rotina real de exportar
   }
 
-  // Data (sem alterações)
+  // Data 
   const today = new Date().toLocaleDateString("pt-BR", {
     day: "2-digit",
     month: "long",
     year: "numeric",
   });
 
-  // --- Controlo do Modal daisyUI (NOVO) ---
+  // Controlo do Modal daisyUI
   const modalRef = useRef(null);
   useEffect(() => {
     if (open) {
@@ -84,22 +80,20 @@ export default function HistoricoPage() {
   return (
     <div className="p-4">
       {/* Filtro + data */}
-      {/* Usamos 'gap-2' e 'input-sm' para um visual mais compacto */}
       <div className="bg-slate-700/70 rounded-xl px-4 py-3 mb-4 flex items-center gap-2">
         <span className="text-sm opacity-80">{today}</span>
         <span className="opacity-60 hidden sm:inline">&gt;</span>
         
-        {/* Input atualizado com classes daisyUI */}
+        {/* Input com classes daisyUI */}
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Filtrar por nome, documento, tipo…"
-          // Adicionamos .input .input-sm (pequeno) .input-bordered
           className="input input-sm input-bordered w-full max-w-xs ml-auto bg-slate-800 border-slate-600"
         />
       </div>
 
-      {/* Lista (sem alterações, o estilo já estava bom) */}
+      {/* Lista */}
       {list.length === 0 ? (
         <div className="text-center text-slate-300 py-8">
           Nenhuma consulta encontrada.
@@ -110,11 +104,9 @@ export default function HistoricoPage() {
             <button
               key={it.id}
               onClick={() => openConsulta(it)}
-              // Esta classe de botão estilizado como card está ótima!
-              // Adicionamos 'transition-all' para suavizar o hover
               className="w-full text-left bg-slate-700 hover:bg-slate-600 rounded-xl p-4 flex justify-between shadow border border-slate-700 transition-all"
             >
-              <div className="flex flex-col gap-1"> {/* Adicionado gap-1 para espaçamento */}
+              <div className="flex flex-col gap-1"> 
                 <span>
                   <b>{it.tipo}:</b> {it.documento}
                 </span>
@@ -128,15 +120,13 @@ export default function HistoricoPage() {
                 </span>
               </div>
               <div aria-hidden className="opacity-60 text-2xl self-center">
-                › {/* Seta mais moderna */}
               </div>
             </button>
           ))}
         </div>
       )}
 
-      {/* Modal de consulta (NOVO - copiado de Inicio.jsx e adaptado) */}
-      {/* Substituímos <ModalConsulta ... /> por este bloco */}
+      {/* Modal de consulta */}
       <dialog 
         ref={modalRef} 
         className="modal" 
@@ -177,7 +167,7 @@ export default function HistoricoPage() {
                 </button>
                 <button 
                   className="btn btn-ghost"
-                  onClick={() => setOpen(false)} // Chama setOpen(false) diretamente
+                  onClick={() => setOpen(false)}
                 >
                   Fechar
                 </button>
